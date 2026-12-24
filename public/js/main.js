@@ -232,7 +232,7 @@ const VIEWS = BODY ? {
       { x: 0.06, y: 0.28, size: 2.6, focus: 0.625, rotY: 2.5, rotZ: 0, zone: 2 },
       { x: 0.04, y: 0.28, size: 2.2, focus: 0.55, rotY: 3.7, rotZ: 0, zone: 3 },
     ],
-    book: { x: 0, y: 0.5, size: 1.3, focus: 0.86, rotY: -0.5, rotZ: 0, zone: -1 },
+    book: { x: 0, y: 0.5, size: 1.12, focus: 0.86, rotY: -0.5, rotZ: 0, zone: -1 },
   },
 } : {
   wide: {
@@ -261,7 +261,11 @@ const fade = (o) => { $('#spine').style.opacity = o >= 1 ? '' : o; };
 let onZone = false, heroTop = 60, listTop = 62;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 // Cuanto se ha ido la seccion por arriba (+) o cuanto le falta por entrar (-), en pantallas
-const shift = () => (onZone ? gone - (1 - enter) : enter);
+// En el telefono el lienzo mide mas que la ventana visible (barra del navegador): todo se pasa a la medida del lienzo
+let canvasH = innerHeight;
+const ratio = () => innerHeight / canvasH;
+const shift = () => (onZone ? gone - (1 - enter) : enter) * ratio();
+const bookTop = () => $('#cita h2').getBoundingClientRect().top / canvasH; // titulo de la cita, en lienzos
 function aimTall(V, T) {
   const z = enter > 0.5, change = z !== onZone;
   onZone = z;
@@ -272,7 +276,7 @@ function aimTall(V, T) {
   mask(); fade(gone >= 1 ? 0 : clamp01(Math.abs(enter - 0.5) * 8));
 }
 function measure() {
-  const h = $('#spine') ? $('#spine').clientHeight : innerHeight;
+  const h = canvasH = $('#spine') ? $('#spine').clientHeight : innerHeight;
   heroTop = ($('.hero h1').offsetTop / h) * 100 + 3;
   listTop = ($('.zones__list').offsetTop / h) * 100 + 3;
   rail();
@@ -283,11 +287,12 @@ function aim() {
   mask();
   if (booking) {
     const over = narrow.matches ? bookP * Math.max(0, $('#cita').offsetHeight / innerHeight - 1) - (1 - back) : 0;
-    const push = over + (footP * $('.foot').offsetHeight) / innerHeight;
+    const push = (over + (footP * $('.foot').offsetHeight) / innerHeight) * (narrow.matches ? ratio() : 1);
     Object.assign(T, V.book); T.rotY += (bookP + footP) * 0.7;
     if (push) T.y += push * 2;
+    if (BODY && narrow.matches) { T.y = 1.27 - 2 * bookTop(); Object.assign(spine.cur, { x: T.x, size: T.size, focus: T.focus }); } // busto pegado al titulo
     if (push || narrow.matches) spine.cur.y = T.y;
-    fade(narrow.matches && back <= 0 ? 0 : 1); return; // entre medias no hay columna
+    fade(!narrow.matches ? 1 : BODY ? clamp01((back - 0.35) * 4) : +(back > 0)); return; // entre medias no hay columna
   }
   if (narrow.matches) return aimTall(V, T);
   fade(1);
@@ -301,7 +306,7 @@ function mask() {
   let v = 'none';
   if (narrow.matches) {
     if (gone < 1) { const m = -shift() * 100, [a, b, c] = onZone ? [11, 20, listTop] : [5, 15, heroTop]; v = `linear-gradient(transparent ${a + m}%, #000 ${b + m}%, #000 ${c + m - 20}%, transparent ${c + m}%)`; }
-    else if (BODY && booking) { const c = ($('#cita h2').getBoundingClientRect().top / innerHeight) * 100 + 2; v = `linear-gradient(#000 ${c - 16}%, transparent ${c}%)`; } // nunca detras del formulario
+    else if (BODY && booking) { const c = bookTop() * 100 + 1; v = `linear-gradient(#000 ${c - 16}%, transparent ${c}%)`; } // nunca detras del formulario
   } else if (gone >= 1) { const t = (1 - back) * 118 - 18; v = back >= 1 ? 'none' : `linear-gradient(transparent ${t}%, #000 ${t + 18}%)`; }
   else {
     const t = Math.min((1 - gone) * 100, 200);

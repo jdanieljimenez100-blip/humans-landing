@@ -5,7 +5,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow = matchMedia('(max-width: 820px), (max-aspect-ratio: 1/1)');
 gsap.registerPlugin(ScrollTrigger);
 
-/* ---------- Datos de la clinica ---------- */
+/* ---------- Datos de Humans ---------- */
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const digits = String(C.whatsapp || '').replace(/\D/g, '');
 const rows = [
@@ -28,6 +28,22 @@ for (const [k, v, href] of rows) {
 if (!$('#datos').children.length) $('#datos').remove();
 $('#year').textContent = new Date().getFullYear();
 if (C.foto) { const f = $('#foto'); f.src = C.foto; f.hidden = false; }
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+for (const t of C.historia || []) $('#historia').append(el('p', '', t));
+// Resenas: solo las que haya en config.js
+for (const r of C.resenas || []) {
+  const li = el('li'), q = el('blockquote', '', `\u201C${r.texto}\u201D`), p = el('p', '', r.nombre);
+  if (r.detalle) p.append(el('span', '', r.detalle));
+  li.append(q, p); $('#resenas-lista').append(li);
+}
+$('#resenas-lista').hidden = !(C.resenas || []).length;
+if (digits) { const a = $('#resena-link'); a.href = `https://wa.me/${digits}?text=${encodeURIComponent('Hola Ingrid, quiero dejar una rese\u00f1a de mi sesi\u00f3n en Humans:\n\nPueden publicarla con este nombre: ')}`; a.target = '_blank'; a.rel = 'noopener'; }
+// En borrador se ven los huecos que faltan por llenar
+if (C.borrador) {
+  if (!C.foto) $('.about__who').prepend(el('p', 'gap gap--foto', 'Aqu\u00ed va la foto de Ingrid'));
+  if (!(C.historia || []).length) $('#historia').append(el('p', 'gap', 'Aqu\u00ed va tu historia: c\u00f3mo empezaste, desde cu\u00e1ndo, qu\u00e9 cursos tienes y qu\u00e9 hace distinta tu forma de trabajar.'));
+  if (!(C.resenas || []).length) $('.reviews__ask').before(el('p', 'gap', 'Aqu\u00ed van las rese\u00f1as reales: de tres a seis, cortas, con nombre y permiso de cada persona.'));
+}
 
 /* ---------- Desplazamiento ---------- */
 let lenis = null;
@@ -46,10 +62,10 @@ ScrollTrigger.create({ trigger: '#zonas', start: 'top 72', end: 'max', toggleCla
 
 /* ---------- Atmosfera: el color de la pagina sigue a la seccion ---------- */
 const root = document.documentElement;
-const moods = [['#zonas', 'zonas'], ['#tratamientos', 'tratamientos'], ['#sesion', 'sesion'], ['.about', 'sobre'], ['#preguntas', 'preguntas'], ['#cita', 'cita']]
+const moods = [['#zonas', 'zonas'], ['#especialidades', 'especialidades'], ['#sesion', 'sesion'], ['.about', 'sobre'], ['#resenas', 'resenas'], ['#preguntas', 'preguntas'], ['#cita', 'cita']]
   .map(([trigger, mood]) => [mood, ScrollTrigger.create({ trigger, start: 'top 58%', end: 'max', onToggle: () => setMood() })]);
 // Manda la ultima seccion alcanzada, tambien si se salta de golpe a un ancla o al pie
-const BAR = { inicio: '#262b94', zonas: '#0a0d44', tratamientos: '#e4dfff', sesion: '#2f3bd6', sobre: '#ff6678', preguntas: '#e4dfff', cita: '#262b94' };
+const BAR = { inicio: '#262b94', zonas: '#0a0d44', especialidades: '#e4dfff', sesion: '#2f3bd6', sobre: '#ff6678', resenas: '#2a1263', preguntas: '#e4dfff', cita: '#262b94' };
 function setMood() {
   const m = (moods.findLast(([, t]) => t.scroll() >= t.start) || ['inicio'])[0];
   root.dataset.mood = m; $('meta[name=theme-color]').content = BAR[m]; // tambien la barra del telefono
@@ -146,23 +162,53 @@ if (!reduce) {
 }
 $$('details').forEach((d) => d.addEventListener('toggle', () => ScrollTrigger.refresh()));
 
+/* ---------- Escala de emociones ---------- */
+const mood = { n: null, a: 0 }, faces = $$('input[name=emocion]'), range = $('#mood-range');
+const CUTS = [0, 1, 2, 3, 4, 6, 8, 10], OF = [0, 0, 1, 2, 3, 4, 5, 5, 6, 6, 6]; // tramos del arco y emocion de cada numero
+{
+  const at = (v, r) => { const t = Math.PI * (1 - v / 10); return `${r * Math.cos(t)} ${-r * Math.sin(t)}`; };
+  CUTS.slice(0, 7).forEach((v, i) => { const p = document.createElementNS(NS, 'path'), b = CUTS[i + 1]; p.setAttribute('d', `M${at(v + 0.04, 405)}A405 405 0 0 1 ${at(b - 0.04, 405)}`); p.style.stroke = `var(--e${i})`; $('#mood-arc').append(p); });
+  for (let v = 0; v <= 10; v += 2) { const t = document.createElementNS(NS, 'text'), [x, y] = at(v, 480).split(' '); t.setAttribute('x', x); t.setAttribute('y', y); t.textContent = v; $('#mood-arc').append(t); }
+}
+const arm = () => $('#mood-arm').setAttribute('transform', `rotate(${mood.a - 180})`);
+function setFeel(n) {
+  mood.n = n;
+  const face = n === null ? null : faces[OF[n]];
+  faces.forEach((f) => { f.checked = f === face; });
+  range.value = n || 0; range.setAttribute('aria-valuetext', face ? `${n} de 10, ${face.value}` : 'Sin elegir');
+  $('#mood-read b').textContent = face ? `${n}/10` : '0 a 10'; $('#mood-read span').textContent = face ? face.value : 'Sin elegir';
+  $('#mood-clear').hidden = !face;
+  gsap.to(mood, { a: (n || 0) * 18, duration: reduce ? 0 : 0.8, ease: 'back.out(1.5)', overwrite: true, onUpdate: arm });
+}
+arm();
+faces.forEach((f) => f.addEventListener('change', () => setFeel(+f.dataset.n)));
+range.addEventListener('input', () => setFeel(+range.value));
+$('#mood-clear').addEventListener('click', () => { setFeel(null); range.focus({ preventScroll: true }); });
+
 /* ---------- Cita por WhatsApp ---------- */
 $$('[data-zona]').forEach((a) => a.addEventListener('click', () => { const r = $(`input[name=zona][value="${a.dataset.zona}"]`); if (r) r.checked = true; }));
 $$('[data-servicio]').forEach((a) => a.addEventListener('click', () => { $('#servicio').value = a.dataset.servicio; }));
 const form = $('#form'), name = $('#nombre'), nameErr = $('#nombre-e'), note = $('#note');
 const checkName = () => { const ok = !!name.value.trim(); nameErr.hidden = ok; name.setAttribute('aria-invalid', !ok); return ok; };
 name.addEventListener('input', () => { if (!nameErr.hidden) checkName(); });
+const ok = $('#acepto'), okErr = $('#acepto-e');
+const checkOk = () => { okErr.hidden = ok.checked; ok.setAttribute('aria-invalid', !ok.checked); return ok.checked; };
+ok.addEventListener('change', checkOk);
 form.addEventListener('submit', (ev) => {
   ev.preventDefault();
-  if (!checkName()) return name.focus();
+  const named = checkName(), agreed = checkOk();
+  if (!named) return name.focus();
+  if (!agreed) return ok.focus();
   if (!digits) { note.classList.add('is-err'); note.textContent = 'Todavía no hay un número de WhatsApp configurado. Añádelo en public/js/config.js.'; return; }
-  const d = new FormData(form), text = [`Hola Ingrid, soy ${d.get('nombre').trim()} y quiero pedir una cita.`];
+  const d = new FormData(form), text = [`Hola Ingrid, soy ${d.get('nombre').trim()} y quiero agendar una sesión.`];
   if (d.get('servicio')) text.push(`Servicio: ${d.get('servicio')}.`);
   if (d.get('lugar')) text.push(`Lugar: ${d.get('lugar').toLowerCase()}.`);
-  if (d.get('zona')) text.push(`Zona que me molesta: ${d.get('zona')}.`);
+  if (d.get('zona')) text.push(`Zona en la que quiero enfocarme: ${d.get('zona')}.`);
+  if (mood.n !== null) text.push(`Hoy me siento: ${faces[OF[mood.n]].value} (${mood.n}/10).`);
   if (d.get('detalle').trim()) text.push(d.get('detalle').trim());
+  text.push('Le\u00ed y acepto el Aviso de Privacidad.');
   window.open(`https://wa.me/${digits}?text=${encodeURIComponent(text.join('\n'))}`, '_blank', 'noopener');
-  note.classList.remove('is-err'); note.textContent = 'Hemos abierto WhatsApp con tu mensaje. Envíalo desde allí para pedir la cita.';
+  note.classList.remove('is-err'); note.textContent = 'Hemos abierto WhatsApp con tu mensaje. Envíalo desde allí para agendar tu sesión.';
 });
 
 /* ---------- Columna 3D ---------- */
@@ -228,7 +274,7 @@ function aim() {
   T.zone = enter > 0.6 ? z.zone : -1;
 }
 ScrollTrigger.create({ trigger: zoneBox, start: 'top bottom', end: 'top top', onUpdate: (s) => { enter = s.progress; aim(); } });
-// La columna se desvanece al llegar los tratamientos y reaparece en la cita. En medio no se dibuja
+// La columna se desvanece al llegar las especialidades y reaparece en la cita. En medio no se dibuja
 function mask() {
   let v = 'none';
   if (narrow.matches) {
@@ -241,10 +287,10 @@ function mask() {
   const st = $('#spine') && $('#spine').style;
   if (st && st.maskImage !== v) { st.webkitMaskImage = v; st.maskImage = v; }
 }
-ScrollTrigger.create({ trigger: '#tratamientos', start: 'top bottom', end: 'top top', onUpdate: (s) => { gone = s.progress; aim(); } });
+ScrollTrigger.create({ trigger: '#especialidades', start: 'top bottom', end: 'top top', onUpdate: (s) => { gone = s.progress; aim(); } });
 ScrollTrigger.create({ trigger: '#cita', start: 'top bottom', end: 'top top', onUpdate: (s) => { back = s.progress; aim(); } });
 ScrollTrigger.create({
-  trigger: '#tratamientos', start: 'top top', endTrigger: '#cita', end: 'top bottom',
+  trigger: '#especialidades', start: 'top top', endTrigger: '#cita', end: 'top bottom',
   onToggle: (s) => { live = !s.isActive; }, onLeave: () => { live = true; }, onLeaveBack: () => { live = true; booking = false; aim(); if (spine) spine.snap(); },
   onEnter: () => { booking = true; aim(); if (spine) spine.snap(); },
 });
@@ -259,7 +305,7 @@ narrow.addEventListener('change', () => { rail.w = 0; measure(); aim(); if (spin
     const canvas = $('#spine');
     const { createSpine } = await import('./spine.js');
     spine = await createSpine(canvas);
-    booking = scrollY > $('#tratamientos').offsetTop;
+    booking = scrollY > $('#especialidades').offsetTop;
     onZone = enter > 0.5; measure(); aim(); spine.snap();
     if (!reduce && !booking) { spine.cur.gap = 0.05; spine.cur.tension = 2.1; spine.cur.rotY -= 1.1; }
     const touch = !matchMedia('(hover: hover)').matches;

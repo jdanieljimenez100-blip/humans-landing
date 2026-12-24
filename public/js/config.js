@@ -1,5 +1,5 @@
 /* ============================================================
-   DATOS DE LA CLINICA. Es lo unico que necesitas editar.
+   DATOS DE HUMANS. Es lo unico que necesitas editar.
    Lo que dejes vacio ('') no aparece en la web.
    ============================================================ */
 window.INGRID = {
@@ -18,4 +18,18 @@ window.INGRID = {
 
   // Foto de Ingrid: subela a public/img y escribe aqui 'img/ingrid.jpg'
   foto: '',
+
+  // Presentacion: un parrafo por linea. Se anade debajo del texto de bienvenida
+  historia: [],
+
+  // Resenas REALES, con permiso de cada persona. Ejemplo:
+  // { texto: 'Sali flotando.', nombre: 'Nombre I.', detalle: 'Masaje relajante' },
+  resenas: [],
+
+  // Aviso de Privacidad
+  responsable: '',      // Nombre completo de quien responde por los datos
+  domicilioLegal: '',   // Domicilio para notificaciones
+
+  // true: muestra los huecos pendientes (foto, historia, resenas). Ponlo en false al publicar
+  borrador: true,
 };

@@ -1,7 +1,8 @@
 # Humans
 
 ## Antes de publicar
-Edita `public/js/config.js`: WhatsApp, dirección, horario y foto. Lo que dejes vacío no aparece.
+Edita `public/js/config.js`: WhatsApp, dirección, horario, foto, historia, reseñas y los datos del Aviso de Privacidad. Lo que dejes vacío no aparece.
+Cuando esté completo pon `borrador: false` para quitar los huecos marcados.
 Los textos están en `public/index.html`.
 
 ## Subir a bot-hosting

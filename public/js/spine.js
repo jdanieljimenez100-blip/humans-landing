@@ -216,7 +216,7 @@ export async function createSpine(canvas) {
     outer.scale.setScalar(s); uBump.value = s;
     outer.rotation.set(0.04, cur.rotY + ptr.lx * 0.1, cur.rotZ, 'ZYX');
     outer.position.set((cur.x * vh * cam.aspect) / 2, (cur.y * vh) / 2, 0);
-    for (const m of mats) { // la zona que duele se enciende
+    for (const m of mats) { // la zona elegida se enciende
       m.u.uK.value = m.k;
       m.disc.color.lerpColors(CARTILAGE, HOT, m.hot);
       m.disc.emissiveIntensity = m.hot * (0.32 + 0.12 * Math.sin(t * 2.4));

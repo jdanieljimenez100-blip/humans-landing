@@ -211,8 +211,30 @@ form.addEventListener('submit', (ev) => {
   note.classList.remove('is-err'); note.textContent = 'Hemos abierto WhatsApp con tu mensaje. Envíalo desde allí para agendar tu sesión.';
 });
 
-/* ---------- Columna 3D ---------- */
-const VIEWS = {
+/* ---------- Figura 3D: columna o esqueleto completo ---------- */
+const BODY = (new URLSearchParams(location.search).get('figura') || C.figura) === 'esqueleto';
+const VIEWS = BODY ? {
+  wide: {
+    hero: { x: 0.5, y: -0.06, size: 2.15, focus: 0.79, rotY: -0.5, rotZ: 0, zone: -1 },
+    zones: [
+      { x: 0.42, y: 0, size: 5.2, focus: 0.885, rotY: 2.5, rotZ: 0, zone: 0 },
+      { x: 0.42, y: 0, size: 2.9, focus: 0.765, rotY: 3.6, rotZ: 0, zone: 1 },
+      { x: 0.5, y: 0, size: 3.8, focus: 0.625, rotY: 2.5, rotZ: 0, zone: 2 },
+      { x: 0.5, y: 0.04, size: 2.8, focus: 0.55, rotY: 3.7, rotZ: 0, zone: 3 },
+    ],
+    book: { x: 0.5, y: 0, size: 0.88, focus: 0.5, rotY: -0.6, rotZ: 0, zone: -1 },
+  },
+  tall: {
+    hero: { x: 0.18, y: 0.3, size: 1.75, focus: 0.86, rotY: -0.5, rotZ: 0, zone: -1 },
+    zones: [
+      { x: 0.06, y: 0.28, size: 3.1, focus: 0.885, rotY: 2.5, rotZ: 0, zone: 0 },
+      { x: 0.04, y: 0.28, size: 1.75, focus: 0.765, rotY: 3.6, rotZ: 0, zone: 1 },
+      { x: 0.06, y: 0.28, size: 2.6, focus: 0.625, rotY: 2.5, rotZ: 0, zone: 2 },
+      { x: 0.04, y: 0.28, size: 2.2, focus: 0.55, rotY: 3.7, rotZ: 0, zone: 3 },
+    ],
+    book: { x: 0, y: 0.5, size: 1.3, focus: 0.86, rotY: -0.5, rotZ: 0, zone: -1 },
+  },
+} : {
   wide: {
     hero: { x: 0.52, y: 0.02, size: 1.2, focus: 0.5, rotY: 1.95, rotZ: 0.02, tension: 1.5, zone: -1 },
     zones: [
@@ -269,8 +291,8 @@ function aim() {
   }
   if (narrow.matches) return aimTall(V, T);
   fade(1);
-  const h = V.hero, z = V.zones[zone], k = enter * enter * (3 - 2 * enter);
-  for (const p of ['x', 'y', 'size', 'focus', 'rotY', 'rotZ', 'tension']) T[p] = h[p] + (z[p] - h[p]) * k;
+  const h = BODY && innerHeight < 480 ? { ...V.hero, y: -0.24 } : V.hero, z = V.zones[zone], k = enter * enter * (3 - 2 * enter);
+  for (const p of ['x', 'y', 'size', 'focus', 'rotY', 'rotZ', ...(BODY ? [] : ['tension'])]) T[p] = h[p] + (z[p] - h[p]) * k;
   T.zone = enter > 0.6 ? z.zone : -1;
 }
 ScrollTrigger.create({ trigger: zoneBox, start: 'top bottom', end: 'top top', onUpdate: (s) => { enter = s.progress; aim(); } });
@@ -279,6 +301,7 @@ function mask() {
   let v = 'none';
   if (narrow.matches) {
     if (gone < 1) { const m = -shift() * 100, [a, b, c] = onZone ? [11, 20, listTop] : [5, 15, heroTop]; v = `linear-gradient(transparent ${a + m}%, #000 ${b + m}%, #000 ${c + m - 20}%, transparent ${c + m}%)`; }
+    else if (BODY && booking) { const c = ($('#cita h2').getBoundingClientRect().top / innerHeight) * 100 + 2; v = `linear-gradient(#000 ${c - 16}%, transparent ${c}%)`; } // nunca detras del formulario
   } else if (gone >= 1) { const t = (1 - back) * 118 - 18; v = back >= 1 ? 'none' : `linear-gradient(transparent ${t}%, #000 ${t + 18}%)`; }
   else {
     const t = Math.min((1 - gone) * 100, 200);
@@ -303,8 +326,9 @@ narrow.addEventListener('change', () => { rail.w = 0; measure(); aim(); if (spin
 (async () => {
   try {
     const canvas = $('#spine');
-    const { createSpine } = await import('./spine.js');
-    spine = await createSpine(canvas);
+    const { createFigure } = await import(BODY ? './skeleton.js' : './spine.js');
+    spine = await createFigure(canvas);
+    if (BODY) $('#credito').hidden = false;
     booking = scrollY > $('#especialidades').offsetTop;
     onZone = enter > 0.5; measure(); aim(); spine.snap();
     if (!reduce && !booking) { spine.cur.gap = 0.05; spine.cur.tension = 2.1; spine.cur.rotY -= 1.1; }

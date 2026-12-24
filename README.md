@@ -14,7 +14,9 @@ Los textos están en `public/index.html`.
 ## Verla en tu ordenador
 `node index.js` y abre http://localhost:8000
 
-`tools/bake-spine.mjs` solo sirve para regenerar el modelo 3D. No hace falta subirlo.
+`tools/bake-spine.mjs` y `tools/bake-skeleton.mjs` solo sirven para regenerar los modelos 3D. No hace falta subirlos.
+
+La figura 3D se elige en `public/js/config.js` con `figura: 'columna'` o `figura: 'esqueleto'`. Para comparar sin cambiar nada, abre la página con `?figura=esqueleto` al final. El esqueleto adapta BodyParts3D, © The Database Center for Life Science, CC BY 4.0: el crédito del pie es obligatorio y aparece solo.
 
 ## Vista previa
 Cada push a `main` publica `public/` en GitHub Pages (ver `.github/workflows/pages.yml`). La vista previa no se indexa en buscadores.

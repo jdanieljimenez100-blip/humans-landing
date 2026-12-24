@@ -44,11 +44,11 @@ vec3 bump(vec3 n, float h, float k, float face){ vec3 P = -vViewPosition, sx = d
   float d = dot(sx, r1) * face; vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2) * k; return normalize(abs(d) * n - g); }`;
 
 // Hueso: marfil con vetas, cavidades oscuras y porosidad que solo aparece de cerca
-function patch(mat, u, color, surface) {
+export function patch(mat, u, color, surface, extra = '') {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvObj = position * ${mat.userData.unit.toFixed(1)};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE.replace('__LITE__', LITE))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE.replace('__LITE__', LITE) + extra)
       .replace('#include <color_fragment>', 'float fw = length(fwidth(vObj)); float nearK = 1. - smoothstep(.012, .05, fw);\n' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + surface);
   };
@@ -64,6 +64,7 @@ bone *= mix(vec3(.17,.085,.055), vec3(1.), smoothstep(.02, .8, ao));
 vec3 off = uDim * mix(.16, 1., ao) * (.85 + .3 * md);
 diffuseColor.rgb = mix(off, bone, uK);`;
 const BONE_SURF = `float hB = vn(vObj*6.)*.016 + (LITE == 1 ? 0. : vn(vObj*vec3(26.,9.,26.))*.0045*nearK) - pore*.006; normal = bump(normal, hB, uBump, faceDirection);`;
+export const NOISE_KIT = { color: BONE_COLOR, surface: BONE_SURF };
 const DISC_COLOR = `float ln = vn(vec3(vObj.x*2.5, vObj.y*16., vObj.z*2.5)); diffuseColor.rgb = mix(uDim*.8, diffuse * (.78 + .34*ln), uK);`;
 const DISC_SURF = `float hD = vn(vec3(vObj.x*3., vObj.y*20., vObj.z*3.))*.02; normal = bump(normal, hD, uBump, faceDirection);`;
 const NERVE_COLOR = `diffuseColor.rgb = mix(uDim*.8, diffuse * (.82 + .3*vn(vObj*vec3(9.,9.,9.))), uK);`;
@@ -99,7 +100,7 @@ function nerveGeometry() {
 }
 
 // Estudio: ventana grande calida, contraluz azul de marca
-function studio(renderer) {
+export function studio(renderer) {
   const s = new T.Scene();
   const box = (c, k, p, d) => { const m = new T.Mesh(new T.BoxGeometry(...d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) })); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
   s.add(new T.Mesh(new T.BoxGeometry(30, 30, 30), new T.MeshBasicMaterial({ color: new T.Color('#7a80b4').multiplyScalar(0.5), side: T.BackSide })));
@@ -112,7 +113,7 @@ function studio(renderer) {
   return rt.texture;
 }
 
-export async function createSpine(canvas) {
+export async function createFigure(canvas) {
   const small = Math.min(innerWidth, innerHeight) < 620;
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   const [SAC, LB, LM, TB, TM, TA, CB, CM, AX, AT] = await loadParts();

@@ -31,5 +31,6 @@ window.INGRID = {
   domicilioLegal: '',   // Domicilio para notificaciones
 
   // true: muestra los huecos pendientes (foto, historia, resenas). Ponlo en false al publicar
+  figura: 'columna', // 'columna' o 'esqueleto'
   borrador: true,
 };
